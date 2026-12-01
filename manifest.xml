@@ -19,17 +19,17 @@
   <Description DefaultValue="Bangla spell checker following Bangla Academy standard spelling rules. Detects spelling mistakes, non-standard spellings, Sadhu-Cholito mixing and punctuation errors, with suggestions.">
     <Override Locale="bn-BD" Value="বাংলা একাডেমির প্রমিত বানানরীতি অনুযায়ী বাংলা বানান পরীক্ষক — ভুল বানান, অপ্রমিত বানান, সাধু-চলিত মিশ্রণ ও যতিচিহ্নের ভুল ধরে এবং সঠিক বানান সাজেস্ট করে।"/>
   </Description>
-  <IconUrl DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/help.html"/>
+  <IconUrl DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/help.html"/>
   <AppDomains>
-    <AppDomain>https://YOUR-GITHUB-USERNAME.github.io</AppDomain>
+    <AppDomain>https://aiforofficework-byte.github.io</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Document"/>
   </Hosts>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/taskpane.html"/>
+    <SourceLocation DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/taskpane.html"/>
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
 
@@ -76,14 +76,14 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="BN.Icon16" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-16.png"/>
-        <bt:Image id="BN.Icon32" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-32.png"/>
-        <bt:Image id="BN.Icon80" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-80.png"/>
+        <bt:Image id="BN.Icon16" DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/assets/icon-16.png"/>
+        <bt:Image id="BN.Icon32" DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/assets/icon-32.png"/>
+        <bt:Image id="BN.Icon80" DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/assets/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="BN.Taskpane.Url" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/taskpane.html"/>
-        <bt:Url id="BN.Commands.Url" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/commands.html"/>
-        <bt:Url id="BN.LearnMoreUrl" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/help.html"/>
+        <bt:Url id="BN.Taskpane.Url" DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/taskpane.html"/>
+        <bt:Url id="BN.Commands.Url" DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/commands.html"/>
+        <bt:Url id="BN.LearnMoreUrl" DefaultValue="https://aiforofficework-byte.github.io/bangla-banan-checker/help.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="BN.GetStarted.Title" DefaultValue="Bangla Banan Checker is ready">
