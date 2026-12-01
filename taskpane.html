@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>বাংলা বানান পরীক্ষক</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="css/taskpane.css">
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <img src="assets/icon-32.png" alt="" width="28" height="28">
+      <div class="title">
+        <h1>বাংলা বানান পরীক্ষক</h1>
+        <div class="badges"><span id="modeBadge" class="badge">শুরু হচ্ছে…</span><span id="netBadge" class="badge"></span></div>
+      </div>
+    </header>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <div id="loadingText">শব্দভান্ডার লোড হচ্ছে… (প্রথমবার একটু সময় লাগতে পারে)</div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <a href="#" data-tab="issues" class="active">ভুলসমূহ</a>
+      <a href="#" data-tab="settings">সেটিংস</a>
+      <a href="#" data-tab="convert">কনভার্টার</a>
+      <a href="#" data-tab="help">সাহায্য</a>
+    </nav>
+
+    <!-- ভুলসমূহ -->
+    <section id="tab-issues" class="tab active">
+      <div id="webBox" style="display:none">
+        <p class="note">Word ছাড়া খোলা হয়েছে — এখানে বাংলা লেখা পেস্ট করে চেক করুন। Word-এ ব্যবহার করতে Add-in হিসেবে ইনস্টল করুন (সাহায্য ট্যাব দেখুন)।</p>
+        <textarea id="webText" rows="8" placeholder="এখানে বাংলা লেখা পেস্ট করুন…"></textarea>
+      </div>
+      <div class="row">
+        <button id="btnCheckAll" class="btn primary">পুরো ডকুমেন্ট চেক</button>
+        <button id="btnCheckSel" class="btn">নির্বাচিত অংশ চেক</button>
+      </div>
+      <label class="switch" id="autoWrap">
+        <input type="checkbox" id="chkAuto">
+        <span>লেখার সময় নিজে থেকে চেক (অটো)</span>
+      </label>
+      <div class="row">
+        <button id="btnFixAll" class="btn success" title="প্রমিত বানান, যতিচিহ্ন ও সাধু-চলিতের নিশ্চিত সংশোধনগুলো একসাথে করা হবে">নিশ্চিত ভুলগুলো একসাথে ঠিক করুন</button>
+        <button id="btnClear" class="btn ghost">দাগ মুছুন</button>
+      </div>
+      <div id="legacyBar" class="legacy-bar" style="display:none">
+        <span id="legacyInfo">বেছে নেওয়া সংশোধন: ০</span>
+        <button id="btnApplyLegacy" class="btn success">পরিবর্তন প্রয়োগ করুন</button>
+      </div>
+      <div id="status" class="status"></div>
+      <div id="summary" class="summary"></div>
+      <div id="list" class="list"></div>
+    </section>
+
+    <!-- সেটিংস -->
+    <section id="tab-settings" class="tab">
+      <h2>কী কী পরীক্ষা হবে</h2>
+      <div id="catBoxes" class="checks"></div>
+
+      <h2>দেখানোর ধরন</h2>
+      <label class="check"><input type="checkbox" id="optAnnot"> <span>ডকুমেন্টে ভুলের নিচে রঙিন দাগ (Microsoft 365 Word)</span></label>
+      <div id="annotNote" class="note"></div>
+      <label class="check"><input type="checkbox" id="optHighlight"> <span>পুরনো Word-এ ভুল শব্দ হাইলাইট করে দেখান (দাগ মুছুন চাপলে হাইলাইট উঠে যাবে)</span></label>
+      <label class="field">অটো চেকের বিরতি
+        <select id="optInterval">
+          <option value="1500">১.৫ সেকেন্ড (দ্রুত)</option>
+          <option value="2500">২.৫ সেকেন্ড (স্বাভাবিক)</option>
+          <option value="5000">৫ সেকেন্ড (ধীর কম্পিউটারের জন্য)</option>
+        </select>
+      </label>
+
+      <h2>আমার অভিধান</h2>
+      <p class="note">নাম, প্রতিষ্ঠান বা বিশেষ শব্দ এখানে যোগ করলে সেগুলো আর ভুল হিসেবে দেখাবে না।</p>
+      <div class="row">
+        <input type="text" id="userWordInput" placeholder="নতুন শব্দ লিখুন">
+        <button id="btnAddWord" class="btn">যোগ করুন</button>
+      </div>
+      <div id="userWords" class="chips"></div>
+
+      <h2>সব জায়গায় উপেক্ষা করা শব্দ</h2>
+      <div id="ignoredWords" class="chips"></div>
+
+      <h2>ব্যাকআপ</h2>
+      <p class="note">অভিধান ও সেটিংস অন্য কম্পিউটারে নিতে নিচের লেখাটি কপি করে রাখুন, পরে এখানে পেস্ট করে "ইমপোর্ট" চাপুন।</p>
+      <textarea id="backupText" rows="4"></textarea>
+      <div class="row">
+        <button id="btnExport" class="btn">এক্সপোর্ট</button>
+        <button id="btnImport" class="btn">ইমপোর্ট</button>
+        <button id="btnReset" class="btn danger">সব রিসেট</button>
+      </div>
+    </section>
+
+    <!-- কনভার্টার -->
+    <section id="tab-convert" class="tab">
+      <h2>বিজয় (ANSI) → ইউনিকোড</h2>
+      <p class="note">SutonnyMJ ইত্যাদি বিজয় ফন্টে লেখা বাংলা বানান-পরীক্ষায় ধরা যায় না। আগে ইউনিকোডে রূপান্তর করে নিন।</p>
+      <label class="field">রূপান্তরের পর ইউনিকোড ফন্ট
+        <select id="convFont">
+          <option>Nikosh</option>
+          <option>Kalpurush</option>
+          <option>SolaimanLipi</option>
+          <option>Siyam Rupali</option>
+          <option>Noto Sans Bengali</option>
+          <option>Nirmala UI</option>
+          <option>Vrinda</option>
+        </select>
+      </label>
+      <div class="col">
+        <button id="btnConvSel" class="btn primary">নির্বাচিত লেখা রূপান্তর করুন</button>
+        <button id="btnConvDoc" class="btn">পুরো ডকুমেন্টে বিজয় লেখা খুঁজে রূপান্তর করুন</button>
+      </div>
+      <div id="convStatus" class="status"></div>
+      <h2>হাতে রূপান্তর (কপি-পেস্ট)</h2>
+      <textarea id="convIn" rows="4" placeholder="বিজয়ে লেখা টেক্সট এখানে পেস্ট করুন (যেমন: Avwg evsjvq Mvb MvB)"></textarea>
+      <div class="row"><button id="btnConvText" class="btn">রূপান্তর</button><button id="btnConvCopy" class="btn ghost">কপি</button></div>
+      <textarea id="convOut" rows="4" readonly></textarea>
+    </section>
+
+    <!-- সাহায্য -->
+    <section id="tab-help" class="tab">
+      <h2>রঙের অর্থ</h2>
+      <ul class="legend">
+        <li><i class="dot c-spelling"></i> লাল — অভিধানে নেই / বানান ভুল</li>
+        <li><i class="dot c-standard"></i> বেগুনি-গোলাপি — বাংলা একাডেমির প্রমিত বানান নয়</li>
+        <li><i class="dot c-style"></i> নীল — সাধু ও চলিত রীতির মিশ্রণ</li>
+        <li><i class="dot c-punct"></i> সবুজ — যতিচিহ্ন ও ফাঁকা জায়গার ভুল</li>
+        <li><i class="dot c-repeat"></i> ল্যাভেন্ডার — পুনরাবৃত্তি ও পরামর্শ</li>
+      </ul>
+      <h2>কীভাবে ব্যবহার করবেন</h2>
+      <ol class="help">
+        <li><b>পুরো ডকুমেন্ট চেক</b> চাপুন। ভুলগুলো ডানে তালিকায় আসবে, আর Microsoft 365 Word-এ লেখার নিচে রঙিন দাগ পড়বে।</li>
+        <li>তালিকায় সবুজ বাটনে থাকা সঠিক বানানে ক্লিক করলে Word-এ বদলে যাবে। রঙিন দাগে ক্লিক করলেও সাজেশন দেখা যায়।</li>
+        <li><b>অটো</b> চালু রাখলে টাইপ করার সঙ্গে সঙ্গে প্রতিটি অনুচ্ছেদ চেক হবে (প্যানেল খোলা রাখতে হবে)।</li>
+        <li>নাম বা বিশেষ শব্দ ভুল দেখালে <b>অভিধানে যোগ</b> চাপুন।</li>
+        <li>বিজয়ে লেখা ডকুমেন্ট হলে আগে <b>কনভার্টার</b> ট্যাব থেকে ইউনিকোডে রূপান্তর করুন।</li>
+      </ol>
+      <h2>সীমাবদ্ধতা</h2>
+      <p class="note">শব্দভান্ডারে প্রায় দেড় লাখ শব্দরূপ আছে এবং বাংলা একাডেমির মূল নিয়মগুলো যুক্ত করা আছে। তবু নতুন শব্দ, নাম বা বিরল শব্দকে ভুল দেখাতে পারে, আবার প্রসঙ্গনির্ভর কিছু ভুল (যেমন কি/কী) সবসময় ধরা পড়ে না। চূড়ান্ত সিদ্ধান্ত আপনার।</p>
+      <div id="aboutInfo" class="note"></div>
+    </section>
+  </div>
+
+  <script src="engine/bn-engine.js"></script>
+  <script src="js/taskpane.js"></script>
+</body>
+</html>

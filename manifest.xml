@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  বাংলা বানান পরীক্ষক — Word Add-in manifest
+  গুরুত্বপূর্ণ: নিচের সব জায়গায় "YOUR-GITHUB-USERNAME" বদলে আপনার GitHub ইউজারনেম লিখুন।
+  রিপোজিটরির নাম "bangla-banan-checker" না হলে সেটাও বদলে দিন।
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>ebf7f06f-a653-43cc-a90a-a49ccc8ce05d</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>E-Web Tech</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Bangla Banan Checker">
+    <Override Locale="bn-BD" Value="বাংলা বানান পরীক্ষক"/>
+  </DisplayName>
+  <Description DefaultValue="Bangla spell checker following Bangla Academy standard spelling rules. Detects spelling mistakes, non-standard spellings, Sadhu-Cholito mixing and punctuation errors, with suggestions.">
+    <Override Locale="bn-BD" Value="বাংলা একাডেমির প্রমিত বানানরীতি অনুযায়ী বাংলা বানান পরীক্ষক — ভুল বানান, অপ্রমিত বানান, সাধু-চলিত মিশ্রণ ও যতিচিহ্নের ভুল ধরে এবং সঠিক বানান সাজেস্ট করে।"/>
+  </Description>
+  <IconUrl DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/help.html"/>
+  <AppDomains>
+    <AppDomain>https://YOUR-GITHUB-USERNAME.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="BN.GetStarted.Title"/>
+            <Description resid="BN.GetStarted.Description"/>
+            <LearnMoreUrl resid="BN.LearnMoreUrl"/>
+          </GetStarted>
+          <FunctionFile resid="BN.Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="BN.Group">
+                <Label resid="BN.Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="BN.Icon16"/>
+                  <bt:Image size="32" resid="BN.Icon32"/>
+                  <bt:Image size="80" resid="BN.Icon80"/>
+                </Icon>
+                <Control xsi:type="Button" id="BN.OpenButton">
+                  <Label resid="BN.Button.Label"/>
+                  <Supertip>
+                    <Title resid="BN.Button.Label"/>
+                    <Description resid="BN.Button.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="BN.Icon16"/>
+                    <bt:Image size="32" resid="BN.Icon32"/>
+                    <bt:Image size="80" resid="BN.Icon80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>BNSpellPane</TaskpaneId>
+                    <SourceLocation resid="BN.Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="BN.Icon16" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-16.png"/>
+        <bt:Image id="BN.Icon32" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-32.png"/>
+        <bt:Image id="BN.Icon80" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="BN.Taskpane.Url" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/taskpane.html"/>
+        <bt:Url id="BN.Commands.Url" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/commands.html"/>
+        <bt:Url id="BN.LearnMoreUrl" DefaultValue="https://YOUR-GITHUB-USERNAME.github.io/bangla-banan-checker/help.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="BN.GetStarted.Title" DefaultValue="Bangla Banan Checker is ready">
+          <bt:Override Locale="bn-BD" Value="বাংলা বানান পরীক্ষক প্রস্তুত"/>
+        </bt:String>
+        <bt:String id="BN.Group.Label" DefaultValue="Bangla Banan">
+          <bt:Override Locale="bn-BD" Value="বাংলা বানান"/>
+        </bt:String>
+        <bt:String id="BN.Button.Label" DefaultValue="Bangla Banan">
+          <bt:Override Locale="bn-BD" Value="বানান পরীক্ষা"/>
+        </bt:String>
+        <bt:String id="BN.Popup.Brand" DefaultValue="Bangla Banan">
+          <bt:Override Locale="bn-BD" Value="বাংলা বানান"/>
+        </bt:String>
+        <bt:String id="BN.Popup.Title" DefaultValue="Bangla spelling">
+          <bt:Override Locale="bn-BD" Value="বাংলা বানান পরীক্ষা"/>
+        </bt:String>
+        <bt:String id="BN.Popup.Subtitle" DefaultValue="Choose the correct spelling">
+          <bt:Override Locale="bn-BD" Value="সঠিক রূপটি বেছে নিন"/>
+        </bt:String>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="BN.GetStarted.Description" DefaultValue="Click 'Bangla Banan' on the Home tab to open the checker.">
+          <bt:Override Locale="bn-BD" Value="হোম ট্যাবে 'বানান পরীক্ষা' বাটনে ক্লিক করে পরীক্ষক চালু করুন।"/>
+        </bt:String>
+        <bt:String id="BN.Button.Tooltip" DefaultValue="Check Bangla spelling according to Bangla Academy rules">
+          <bt:Override Locale="bn-BD" Value="বাংলা একাডেমির নিয়ম অনুযায়ী বাংলা বানান পরীক্ষা করুন"/>
+        </bt:String>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
