@@ -107,3 +107,18 @@ ol.help li { margin: 4px 0; }
 .empty .big { font-size: 28px; }
 .more { text-align: center; margin: 8px 0; }
 .legacy-bar { display: flex; align-items: center; justify-content: space-between; background: #fff4ce; padding: 6px 8px; border-radius: 4px; margin: 6px 0; font-size: 12px; }
+
+.tabcount { display: inline-block; min-width: 16px; font-size: 10px; line-height: 16px; padding: 0 4px; border-radius: 8px; background: #d13438; color: #fff; font-weight: 700; }
+.tabcount:empty { display: none; }
+.seg { display: flex; border: 1px solid #8a8886; border-radius: 4px; overflow: hidden; margin: 6px 0; }
+.seg label { flex: 1; text-align: center; padding: 6px 4px; cursor: pointer; font-size: 13px; background: #fff; }
+.seg label input { display: none; }
+.seg label.on { background: #006a4e; color: #fff; font-weight: 700; }
+.card .count { display: inline-block; font-size: 12px; font-weight: 700; color: #fff; background: #323130; border-radius: 8px; padding: 0 7px; margin-left: 6px; }
+.card .bigfix { display: block; width: 100%; margin: 6px 0 4px; }
+.card .custom { display: flex; margin: 4px 0; }
+.card .custom input { flex: 1 1 auto; width: auto; font-size: 13px; padding: 4px 6px; }
+.card .paras { margin: 6px 0 2px; border-top: 1px dashed #e1dfdd; padding-top: 4px; }
+.card .prow { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #323130; padding: 2px 0; }
+.card .prow span.ptxt { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 6px; }
+.card .prow a { font-size: 12px; color: #0078d4; margin-left: 8px; cursor: pointer; white-space: nowrap; }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   বাংলা বানান পরীক্ষক — Word Add-in manifest
-  গুরুত্বপূর্ণ: নিচের সব জায়গায় "YOUR-GITHUB-USERNAME" বদলে আপনার GitHub ইউজারনেম লিখুন।
+  গুরুত্বপূর্ণ: নিচের সব জায়গায় "aiforofficework-byte" বদলে আপনার GitHub ইউজারনেম লিখুন।
   রিপোজিটরির নাম "bangla-banan-checker" না হলে সেটাও বদলে দিন।
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
@@ -10,7 +10,7 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>ebf7f06f-a653-43cc-a90a-a49ccc8ce05d</Id>
-  <Version>1.0.0.0</Version>
+  <Version>1.1.0.0</Version>
   <ProviderName>E-Web Tech</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Bangla Banan Checker">

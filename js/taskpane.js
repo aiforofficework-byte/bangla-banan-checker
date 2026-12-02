@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "1.0.0";
+  var VERSION = "1.1.0";
   // office.js লোড না হলে (যেমন অফলাইনে সাধারণ ব্রাউজারে) ওয়েব মোডে চলবে
   if (typeof window.Office === "undefined") {
     window.Office = { onReady: function (cb) { setTimeout(function () { cb({ host: null }); }, 0); } };
@@ -79,7 +79,9 @@
     legacy: null,       // {text, issues}
     lastTickMs: 0,
     focusKey: null,
-    showAll: false
+    showAll: false,
+    bulkChoice: {},     // গ্রুপ কী -> বেছে নেওয়া সাজেশনের সূচক
+    bulkCustom: {}      // গ্রুপ কী -> নিজে লেখা বানান
   };
 
   // ---------------- ছোট সহায়ক ----------------
@@ -87,7 +89,17 @@
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
   function bn(n) { return String(n).replace(/[0-9]/g, function (d) { return BN_DIGITS.charAt(+d); }); }
-  function setStatus(msg, cls) { var el = $("status"); el.textContent = msg || ""; el.className = "status" + (cls ? " " + cls : ""); }
+  function setStatus(msg, cls) {
+    var ids = ["status", "bulkStatus"];
+    for (var i = 0; i < ids.length; i++) { var el = $(ids[i]); if (!el) continue; el.textContent = msg || ""; el.className = "status" + (cls ? " " + cls : ""); }
+  }
+  // Office-এ confirm() কাজ করে না, তাই দুবার চাপ দিয়ে নিশ্চিত করা
+  function confirmClick(btn, fn) {
+    if (btn.getAttribute("data-armed") === "1") { btn.removeAttribute("data-armed"); btn.textContent = btn.getAttribute("data-label"); fn(); return; }
+    btn.setAttribute("data-label", btn.textContent); btn.setAttribute("data-armed", "1");
+    btn.textContent = "নিশ্চিত? আবার চাপুন";
+    setTimeout(function () { if (btn.getAttribute("data-armed") === "1") { btn.removeAttribute("data-armed"); btn.textContent = btn.getAttribute("data-label"); } }, 4000);
+  }
   function setConvStatus(msg, cls) { var el = $("convStatus"); el.textContent = msg || ""; el.className = "status" + (cls ? " " + cls : ""); }
   function errText(e) {
     if (!e) return "অজানা ত্রুটি";
@@ -101,7 +113,7 @@
 
   function setBusy(b, msg) {
     state.busy = b;
-    var ids = ["btnCheckAll", "btnCheckSel", "btnFixAll", "btnClear", "btnConvSel", "btnConvDoc"];
+    var ids = ["btnCheckAll", "btnCheckSel", "btnFixAll", "btnClear", "btnConvSel", "btnConvDoc", "btnBulkAll"];
     for (var i = 0; i < ids.length; i++) if ($(ids[i])) $(ids[i]).disabled = b;
     if (msg !== undefined) setStatus(msg);
   }
@@ -249,22 +261,31 @@
       } catch (e) { alertStatus("ইমপোর্ট করা যায়নি — লেখাটি ঠিকভাবে পেস্ট হয়েছে কি না দেখুন।", true); }
     });
     onClick("btnReset", function () {
-      if (!window.confirm || window.confirm("সব সেটিংস, আমার অভিধান ও উপেক্ষা তালিকা মুছে যাবে। নিশ্চিত?")) {
+      confirmClick($("btnReset"), function () {
         settings = mergeSettings({}); userWords = []; ignoredWords = [];
         saveSettings(); persistWords(); renderSettings(); recheckLocal();
-      }
+      });
     });
+    onClick("btnBulkAll", function () { confirmClick($("btnBulkAll"), fixAllGroups); });
     onClick("btnConvSel", function () { withBijoy(convertSelection); });
     onClick("btnConvDoc", function () { withBijoy(convertDocument); });
     onClick("btnConvText", function () {
-      withBijoy(function () { $("convOut").value = BijoyConverter.bijoyToUnicode($("convIn").value, { keepEnglish: true }); });
+      withBijoy(function () {
+        var t = $("convIn").value;
+        $("convOut").value = convDir() === "b2u" ? BijoyConverter.bijoyToUnicode(t, { keepEnglish: true }) : BijoyConverter.unicodeToBijoy(t);
+      });
+    });
+    onClick("btnConvSwap", function () {
+      setConvDir(convDir() === "b2u" ? "u2b" : "b2u");
+      var o = $("convOut").value; if (o) { $("convIn").value = o; $("convOut").value = ""; }
     });
     onClick("btnConvCopy", function () {
       var t = $("convOut"); try { t.select(); document.execCommand("copy"); setConvStatus("কপি হয়েছে।", "okc"); } catch (e) {}
     });
-    var font = store.get("convFont", "Nikosh");
-    $("convFont").value = font;
-    $("convFont").addEventListener("change", function () { store.set("convFont", this.value); });
+    var radios = document.getElementsByName("convDir");
+    for (var r = 0; r < radios.length; r++) radios[r].addEventListener("change", function () { setConvDir(this.value); });
+    $("convFont").addEventListener("change", function () { store.set(convDir() === "b2u" ? "convFontU" : "convFontB", this.value); });
+    setConvDir(store.get("convDir", "b2u"));
     $("aboutInfo").innerHTML = "সংস্করণ " + esc(VERSION) + " · শব্দভান্ডার: LibreOffice bn_BD (GPL-2.0) + প্রমিত বানান তালিকা · কনভার্টার: @kovapdf/bijoy-unicode (MIT)";
   }
   function indexOf(arr, v) { for (var i = 0; i < arr.length; i++) if (arr[i] === v) return i; return -1; }
@@ -273,7 +294,7 @@
   function showTab(name) {
     var tabs = $("tabs").getElementsByTagName("a");
     for (var i = 0; i < tabs.length; i++) tabs[i].className = tabs[i].getAttribute("data-tab") === name ? "active" : "";
-    var secs = ["issues", "settings", "convert", "help"];
+    var secs = ["issues", "bulk", "settings", "convert", "help"];
     for (i = 0; i < secs.length; i++) $("tab-" + secs[i]).className = "tab" + (secs[i] === name ? " active" : "");
     if (name === "settings") renderSettings();
   }
@@ -555,8 +576,8 @@
       while (x > 0 && /\s/.test(text.charAt(x - 1))) x--;
       while (x > 0 && !/\s/.test(text.charAt(x - 1)) && a - x < 40) x--;
       a = x;
-      if (b < text.length) b++;
-      if (a === is.start && b === is.start + is.length && b < text.length) b++;
+      // আগে কোনো শব্দ না থাকলে পরের একটি অক্ষর নিয়ে খোঁজা
+      if (a === is.start && b < text.length) b++;
     }
     var find = text.substring(a, b);
     var replace = text.substring(a, is.start) + sug + text.substring(is.start + is.length, b);
@@ -617,19 +638,38 @@
   }
 
   function fixAllSure() {
-    if (state.mode === "legacy") return legacyFixAll();
-    if (state.busy) return;
-    var jobs = [];
+    var pairs = [];
     for (var i = 0; i < state.paras.length; i++) {
-      var p = state.paras[i], list = [];
+      var p = state.paras[i];
       for (var j = 0; j < p.issues.length; j++) {
         var is = p.issues[j];
-        if (is.autoFix && is.suggestions.length && (!state.filter || state.filter === is.category)) list.push(is);
+        if (is.autoFix && is.suggestions.length && (!state.filter || state.filter === is.category)) pairs.push({ is: is, sug: is.suggestions[0] });
       }
-      if (list.length) jobs.push({ si: i, p: p, list: list });
     }
-    if (!jobs.length) { setStatus("একসাথে ঠিক করার মতো নিশ্চিত ভুল নেই। বাকিগুলো তালিকা থেকে দেখে ঠিক করুন."); return; }
-    setBusy(true, "নিশ্চিত ভুলগুলো ঠিক করা হচ্ছে…");
+    if (!pairs.length) { setStatus("একসাথে ঠিক করার মতো নিশ্চিত ভুল নেই। বাকিগুলো তালিকা থেকে দেখে ঠিক করুন।"); return; }
+    applyMany(pairs, "নিশ্চিত ভুলগুলো ঠিক করা হচ্ছে…");
+  }
+
+  // অনেকগুলো সংশোধন একসাথে: pairs = [{is, sug}]
+  function applyMany(pairs, busyMsg, done) {
+    if (!pairs.length) return;
+    if (state.mode === "legacy") {
+      if (!state.legacy || state.legacy.isDoc) { setStatus("আগে লেখা সিলেক্ট করে 'নির্বাচিত অংশ চেক' দিন।", "err"); return; }
+      for (var q = 0; q < pairs.length; q++) pairs[q].is.chosen = pairs[q].sug;
+      applyLegacy();
+      if (done) done();
+      return;
+    }
+    if (state.busy) return;
+    // অনুচ্ছেদ অনুযায়ী ভাগ
+    var jobs = [], byPara = {};
+    for (var i = 0; i < pairs.length; i++) {
+      var p = paraOf(pairs[i].is); if (!p) continue;
+      var si = indexOf(state.paras, p);
+      if (!byPara[si]) { byPara[si] = { si: si, p: p, list: [] }; jobs.push(byPara[si]); }
+      byPara[si].list.push(pairs[i]);
+    }
+    setBusy(true, busyMsg || "ঠিক করা হচ্ছে…");
     var fixed = 0;
     Word.run(function (ctx) {
       var paras = ctx.document.body.paragraphs; paras.load("text");
@@ -640,7 +680,7 @@
           if (wIdx === undefined || wIdx < 0) continue;
           // ডান থেকে বামে, একে অপরের ওপর না পড়ে এমনভাবে
           var wins = [];
-          for (var j = 0; j < job.list.length; j++) wins.push({ is: job.list[j], w: buildWindow(job.p.text, job.list[j], job.list[j].suggestions[0]) });
+          for (var j = 0; j < job.list.length; j++) wins.push({ is: job.list[j].is, w: buildWindow(job.p.text, job.list[j].is, job.list[j].sug) });
           wins.sort(function (x, y) { return y.w.a - x.w.a; });
           var lastA = Infinity, chosen = [];
           for (j = 0; j < wins.length; j++) if (wins[j].w.b <= lastA) { chosen.push(wins[j]); lastA = wins[j].w.a; }
@@ -677,8 +717,10 @@
         });
       });
     }).then(function () {
-      setBusy(false, bn(fixed) + "টি ভুল ঠিক করা হয়েছে।");
+      var skipped = pairs.length - fixed;
+      setBusy(false, bn(fixed) + "টি ভুল ঠিক করা হয়েছে।" + (skipped > 0 ? " (" + bn(skipped) + "টি পাশাপাশি থাকায় বাকি রইল — আবার চাপুন)" : ""));
       render();
+      if (done) done();
     }, function (e) { setBusy(false); setStatus("সব ঠিক করা যায়নি: " + errText(e), "err"); });
   }
 
@@ -830,14 +872,6 @@
     is.chosen = (is.chosen === sug) ? undefined : sug;
     render();
   }
-  function legacyFixAll() {
-    if (!state.legacy || state.legacy.isDoc) { setStatus("আগে লেখা সিলেক্ট করে 'নির্বাচিত অংশ চেক' দিন।", "err"); return; }
-    for (var i = 0; i < state.legacy.issues.length; i++) {
-      var is = state.legacy.issues[i];
-      if (is.autoFix && is.suggestions.length && is.chosen === undefined) is.chosen = is.suggestions[0];
-    }
-    applyLegacy();
-  }
   function applyLegacy() {
     if (!state.legacy || state.legacy.isDoc) return;
     var list = [];
@@ -861,17 +895,93 @@
     });
   }
 
-  // ---------------- বিজয় → ইউনিকোড ----------------
+  // ---------------- বিজয় ⇄ ইউনিকোড ----------------
+  var UNICODE_FONTS = ["Nikosh", "Kalpurush", "SolaimanLipi", "Siyam Rupali", "Noto Sans Bengali", "Nirmala UI", "Vrinda"];
+  var BIJOY_FONTS = ["SutonnyMJ", "SutonnyOMJ", "SalmaMJ", "AnondaMJ", "ChandrabatiMJ", "KongshoMJ", "JamunaMJ", "BoishakhiMJ"];
+  var HAS_BN = /[\u0980-\u09FF]/;
+  var HAS_LATIN = /[A-Za-z]/;
+
+  function convDir() {
+    var r = document.getElementsByName("convDir");
+    for (var i = 0; i < r.length; i++) if (r[i].checked) return r[i].value;
+    return "b2u";
+  }
+  function setConvDir(d) {
+    var r = document.getElementsByName("convDir");
+    for (var i = 0; i < r.length; i++) { r[i].checked = r[i].value === d; r[i].parentNode.className = r[i].checked ? "on" : ""; }
+    store.set("convDir", d);
+    var fonts = d === "b2u" ? UNICODE_FONTS : BIJOY_FONTS;
+    var cur = store.get(d === "b2u" ? "convFontU" : "convFontB", fonts[0]), h = "";
+    for (i = 0; i < fonts.length; i++) h += "<option" + (fonts[i] === cur ? " selected" : "") + ">" + fonts[i] + "</option>";
+    $("convFont").innerHTML = h;
+    if (d === "b2u") {
+      $("convNote").textContent = "SutonnyMJ ইত্যাদি বিজয় ফন্টে লেখা বাংলা বানান-পরীক্ষায় ধরা যায় না। আগে ইউনিকোডে রূপান্তর করে নিন।";
+      $("btnConvDoc").textContent = "পুরো ডকুমেন্টে বিজয় লেখা খুঁজে ইউনিকোড করুন";
+      $("convIn").setAttribute("placeholder", "বিজয়ে লেখা টেক্সট পেস্ট করুন (যেমন: Avwg evsjvq Mvb MvB)");
+      $("convPasteNote").textContent = "ফলাফল ইউনিকোড — যেকোনো জায়গায় পেস্ট করলেই বাংলা দেখাবে।";
+    } else {
+      $("convNote").textContent = "প্রেস, পুরনো ডিজাইন সফটওয়্যার বা বিজয় ফন্ট চায় এমন জায়গার জন্য ইউনিকোড লেখাকে বিজয় (ANSI)-তে রূপান্তর। ইংরেজি শব্দ আগের ফন্টেই থাকবে।";
+      $("btnConvDoc").textContent = "পুরো ডকুমেন্টের ইউনিকোড বাংলা বিজয়ে রূপান্তর করুন";
+      $("convIn").setAttribute("placeholder", "ইউনিকোড বাংলা পেস্ট করুন (যেমন: আমি বাংলায় গান গাই)");
+      $("convPasteNote").textContent = "ফলাফল পেস্ট করার পর লেখাটিতে বিজয় ফন্ট (যেমন SutonnyMJ) দিন। মাঝে ইংরেজি থাকলে সেই অংশের ফন্ট আলাদা করে দিন।";
+    }
+  }
+
+  // একটি লেখা রূপান্তর; null = বদলানোর দরকার নেই
+  function convText(t, d) {
+    if (!t) return null;
+    var o = d === "b2u" ? BijoyConverter.bijoyToUnicode(t, { keepEnglish: true }) : BijoyConverter.unicodeToBijoy(t);
+    return o === t ? null : o;
+  }
+
+  // ইউনিকোড → বিজয়: ইংরেজি থাকলে শব্দে শব্দে (ইংরেজি শব্দ বাদ রেখে) রূপান্তর
+  function u2bRanges(ctx, rangeOwners, font, onCount) {
+    // rangeOwners: Paragraph বা Range, যাদের text লোড করা আছে
+    var whole = [], split = [];
+    for (var i = 0; i < rangeOwners.length; i++) {
+      var r = rangeOwners[i], t = r.text;
+      if (!t || !HAS_BN.test(t)) continue;
+      if (!HAS_LATIN.test(t)) whole.push(r);
+      else if (state.hasApi13) split.push(r);
+    }
+    for (i = 0; i < whole.length; i++) {
+      var o = convText(whole[i].text, "u2b");
+      if (o) { var nr = whole[i].insertText(o, "Replace"); nr.font.name = font; onCount(); }
+    }
+    if (!split.length) return ctx.sync();
+    var colls = [];
+    for (i = 0; i < split.length; i++) { var c = split[i].getTextRanges([" "], false); c.load("text"); colls.push(c); }
+    return ctx.sync().then(function () {
+      for (var k = 0; k < colls.length; k++) {
+        var hit = false;
+        for (var j = colls[k].items.length - 1; j >= 0; j--) {
+          var it = colls[k].items[j];
+          if (!HAS_BN.test(it.text) || HAS_LATIN.test(it.text)) continue;
+          var o2 = convText(it.text, "u2b");
+          if (o2) { var rr = it.insertText(o2, "Replace"); rr.font.name = font; hit = true; }
+        }
+        if (hit) onCount();
+      }
+      return ctx.sync();
+    });
+  }
+
   function convertSelection() {
-    var font = $("convFont").value;
-    if (state.web) { $("webText").value = BijoyConverter.bijoyToUnicode($("webText").value, { keepEnglish: true }); setConvStatus("ওপরের লেখার বাক্সটি রূপান্তর হয়েছে।", "okc"); return; }
+    var font = $("convFont").value, d = convDir();
+    if (state.web) {
+      var o = convText($("webText").value, d);
+      if (o) $("webText").value = o;
+      setConvStatus(o ? "ওপরের লেখার বাক্সটি রূপান্তর হয়েছে।" : "রূপান্তরের মতো লেখা নেই।", o ? "okc" : "");
+      return;
+    }
     if (state.mode === "legacy") {
       Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (r) {
         if (r.status !== Office.AsyncResultStatus.Succeeded || !r.value) { setConvStatus("আগে লেখা সিলেক্ট করুন।", "err"); return; }
-        var out = BijoyConverter.bijoyToUnicode(r.value, { keepEnglish: true });
+        var out = convText(r.value, d);
+        if (!out) { setConvStatus("রূপান্তরের মতো লেখা পাওয়া যায়নি।"); return; }
         Office.context.document.setSelectedDataAsync(out, { coercionType: Office.CoercionType.Text }, function (r2) {
-          setConvStatus(r2.status === Office.AsyncResultStatus.Succeeded ? "রূপান্তর হয়েছে। এখন লেখাটি সিলেক্ট করে ফন্ট " + font + " দিন।" : "রূপান্তর করা যায়নি।",
-            r2.status === Office.AsyncResultStatus.Succeeded ? "okc" : "err");
+          var ok = r2.status === Office.AsyncResultStatus.Succeeded;
+          setConvStatus(ok ? "রূপান্তর হয়েছে। এখন লেখাটি সিলেক্ট করে ফন্ট " + font + " দিন।" : "রূপান্তর করা যায়নি।", ok ? "okc" : "err");
         });
       });
       return;
@@ -884,45 +994,51 @@
       sel.load("text"); sp.load("text");
       return ctx.sync().then(function () {
         if (!sel.text) throw new Error("আগে লেখা সিলেক্ট করুন");
-        if (sp.items.length <= 1) {
-          var out = BijoyConverter.bijoyToUnicode(sel.text, { keepEnglish: true });
-          if (out !== sel.text) { var r = sel.insertText(out, "Replace"); r.font.name = font; count = 1; }
-        } else {
-          for (var i = 0; i < sp.items.length; i++) {
-            var t = sp.items[i].text; if (!t) continue;
-            var o = BijoyConverter.bijoyToUnicode(t, { keepEnglish: true });
-            if (o !== t) { var r2 = sp.items[i].insertText(o, "Replace"); r2.font.name = font; count++; }
-          }
+        var owners = sp.items.length <= 1 ? [sel] : sp.items;
+        if (d === "u2b") return u2bRanges(ctx, owners, font, function () { count++; });
+        for (var i = 0; i < owners.length; i++) {
+          var o = convText(owners[i].text, "b2u");
+          if (o) { var r = owners[i].insertText(o, "Replace"); r.font.name = font; count++; }
         }
         return ctx.sync();
       });
     }).then(function () {
       setBusy(false);
-      setConvStatus(count ? "রূপান্তর সম্পন্ন। এখন বানান চেক করতে পারেন।" : "রূপান্তরের মতো বিজয় লেখা পাওয়া যায়নি।", count ? "okc" : "");
+      setConvStatus(count ? "রূপান্তর সম্পন্ন।" + (d === "b2u" ? " এখন বানান চেক করতে পারেন।" : "") : "রূপান্তরের মতো লেখা পাওয়া যায়নি।", count ? "okc" : "");
     }, function (e) { setBusy(false); setConvStatus(errText(e), "err"); });
   }
 
   function convertDocument() {
+    var d = convDir();
     if (state.web) return convertSelection();
     if (state.mode === "legacy") { setConvStatus("পুরনো Word-এ পুরো ডকুমেন্ট একসাথে রূপান্তর হয় না — অংশ সিলেক্ট করে রূপান্তর করুন।", "err"); return; }
     var font = $("convFont").value;
-    setBusy(true); setConvStatus("বিজয় লেখা খোঁজা হচ্ছে…");
+    setBusy(true); setConvStatus(d === "b2u" ? "বিজয় লেখা খোঁজা হচ্ছে…" : "ইউনিকোড বাংলা রূপান্তর হচ্ছে…");
     var count = 0;
     Word.run(function (ctx) {
       var paras = ctx.document.body.paragraphs;
       paras.load("text,font/name");
       return ctx.sync().then(function () {
+        if (d === "u2b") {
+          var owners = [];
+          for (var q = 0; q < paras.items.length; q++) {
+            var fnm = paras.items[q].font.name;
+            if (fnm && BijoyConverter.isBijoyFont(fnm)) continue; // আগেই বিজয়
+            owners.push(paras.items[q]);
+          }
+          return u2bRanges(ctx, owners, font, function () { count++; });
+        }
         var mixed = [];
         for (var i = 0; i < paras.items.length; i++) {
           var p = paras.items[i], t = p.text, fn = p.font.name;
-          if (!t || !/[A-Za-z`~|†‡‘’“”]/.test(t)) continue;
+          if (!t || !/[A-Za-z`~|\u2020\u2021\u2018\u2019\u201C\u201D]/.test(t)) continue;
           if (fn && BijoyConverter.isBijoyFont(fn)) {
             var r = p.insertText(BijoyConverter.bijoyToUnicode(t), "Replace"); r.font.name = font; count++;
           } else if (!fn && state.hasApi13) {
             mixed.push(p);
           } else {
-            var d = BijoyConverter.detectEncoding(t);
-            if (d.kind === "bijoy" && d.confidence >= 0.5) {
+            var det = BijoyConverter.detectEncoding(t);
+            if (det.kind === "bijoy" && det.confidence >= 0.5) {
               var r2 = p.insertText(BijoyConverter.bijoyToUnicode(t, { keepEnglish: true }), "Replace"); r2.font.name = font; count++;
             }
           }
@@ -934,7 +1050,7 @@
         return ctx.sync().then(function () {
           for (var k = 0; k < ranges.length; k++) {
             var hit = false;
-            for (var j = 0; j < ranges[k].items.length; j++) {
+            for (var j = ranges[k].items.length - 1; j >= 0; j--) {
               var it = ranges[k].items[j];
               if (it.font.name && BijoyConverter.isBijoyFont(it.font.name) && it.text) {
                 var rr = it.insertText(BijoyConverter.bijoyToUnicode(it.text), "Replace"); rr.font.name = font; hit = true;
@@ -947,8 +1063,140 @@
       });
     }).then(function () {
       setBusy(false);
-      setConvStatus(count ? bn(count) + "টি অনুচ্ছেদ ইউনিকোডে রূপান্তর হয়েছে। এখন বানান চেক করুন।" : "বিজয় ফন্টের কোনো লেখা পাওয়া যায়নি।", count ? "okc" : "");
+      if (d === "b2u") setConvStatus(count ? bn(count) + "টি অনুচ্ছেদ ইউনিকোডে রূপান্তর হয়েছে। এখন বানান চেক করুন।" : "বিজয় ফন্টের কোনো লেখা পাওয়া যায়নি।", count ? "okc" : "");
+      else setConvStatus(count ? bn(count) + "টি অনুচ্ছেদ বিজয়ে রূপান্তর হয়েছে (ফন্ট: " + font + ")।" : "রূপান্তরের মতো ইউনিকোড বাংলা পাওয়া যায়নি।", count ? "okc" : "");
     }, function (e) { setBusy(false); setConvStatus(errText(e), "err"); });
+  }
+
+  // ---------------- একই ভুল (বাল্ক) ----------------
+  function buildGroups() {
+    var map = {}, groups = [], i, j;
+    for (i = 0; i < state.paras.length; i++) {
+      var p = state.paras[i];
+      for (j = 0; j < p.issues.length; j++) {
+        var is = p.issues[j];
+        var key = is.category + "\u0001" + BNSpell.normalize(is.word) + "\u0001" + is.suggestions.join("\u0002") + "\u0001" + (is.category === "punct" ? is.message : "");
+        var g = map[key];
+        if (!g) { g = map[key] = { key: key, is: is, items: [], paras: [], byPara: {} }; groups.push(g); }
+        g.items.push({ pi: i, p: p, is: is });
+        if (!g.byPara[i]) { g.byPara[i] = []; g.paras.push(i); }
+        g.byPara[i].push(is);
+      }
+    }
+    var out = [];
+    for (i = 0; i < groups.length; i++) if (groups[i].items.length >= 2) out.push(groups[i]);
+    out.sort(function (a, b) { return b.items.length - a.items.length; });
+    return out;
+  }
+  function groupSug(g) {
+    var custom = state.bulkCustom[g.key];
+    if (custom) return custom;
+    var k = state.bulkChoice[g.key] || 0;
+    return g.is.suggestions.length ? g.is.suggestions[Math.min(k, g.is.suggestions.length - 1)] : null;
+  }
+  function fixGroup(g, paraIndex) {
+    var sug = groupSug(g);
+    if (sug === null || sug === undefined) { setStatus("আগে একটি সাজেশন বেছে নিন বা সঠিক বানান লিখুন।", "err"); return; }
+    var pairs = [];
+    for (var i = 0; i < g.items.length; i++) if (paraIndex === undefined || g.items[i].pi === paraIndex) pairs.push({ is: g.items[i].is, sug: sug });
+    applyMany(pairs, "'" + g.is.word + "' ঠিক করা হচ্ছে…");
+  }
+  function fixAllGroups() {
+    var groups = buildGroups(), pairs = [], skipped = 0;
+    for (var i = 0; i < groups.length; i++) {
+      var sug = groupSug(groups[i]);
+      if (sug === null || sug === undefined) { skipped++; continue; }
+      for (var j = 0; j < groups[i].items.length; j++) pairs.push({ is: groups[i].items[j].is, sug: sug });
+    }
+    if (!pairs.length) { setStatus("ঠিক করার মতো গ্রুপ নেই।"); return; }
+    applyMany(pairs, "সব গ্রুপ ঠিক করা হচ্ছে…", function () {
+      if (skipped) setStatus($("bulkStatus").textContent + " " + bn(skipped) + "টি গ্রুপে সাজেশন না থাকায় বাদ রইল।");
+    });
+  }
+  function shownWord(w) {
+    if (/^[\u0980-\u09FF\u200C\u200D]+$/.test(w)) return esc(w);
+    return /^\s+$/.test(w) ? "ফাঁকা জায়গা" : esc(w.replace(/ /g, "·"));
+  }
+  function sugLabel(is, s) {
+    if (s === "") return is.fixLabel || "মুছে ফেলুন";
+    if (/^\s+$/.test(s) || /^[।,;!?:]\s$/.test(s)) return is.fixLabel || "ঠিক করুন";
+    return s;
+  }
+  function renderBulk() {
+    var groups = buildGroups(), i;
+    $("bulkCount").textContent = groups.length ? bn(groups.length) : "";
+    $("btnBulkAll").disabled = !groups.length || state.busy;
+    var list = $("bulkList");
+    if (!groups.length) {
+      list.innerHTML = '<div class="empty">' + (state.paras.length ? "একাধিকবার আসা কোনো ভুল নেই।" : "আগে ডকুমেন্ট চেক করুন।") + "</div>";
+      return;
+    }
+    var h = [];
+    for (i = 0; i < groups.length && i < MAX_CARDS; i++) {
+      var g = groups[i], is = g.is, c = is.category, cur = groupSug(g);
+      var wordLike = /^[\u0980-\u09FF\u200C\u200D]+$/.test(is.word);
+      var x = '<div class="card c-' + c + '" data-g="' + i + '">';
+      x += '<div class="head"><span><span class="wrong' + (wordLike ? "" : " ws") + '">' + shownWord(is.word) + '</span><span class="count">×' + bn(g.items.length) + '</span></span><span class="cat c-' + c + '">' + CAT[c].label + "</span></div>";
+      x += '<div class="msg">' + esc(is.message) + "</div>";
+      if (is.suggestions.length) {
+        x += '<div class="sugs">';
+        for (var k = 0; k < is.suggestions.length; k++) {
+          var on = !state.bulkCustom[g.key] && is.suggestions[k] === cur;
+          x += '<button class="sug' + (on ? " chosen" : "") + '" data-s="' + k + '">' + esc(sugLabel(is, is.suggestions[k])) + "</button>";
+        }
+        x += "</div>";
+      }
+      if (wordLike) x += '<div class="custom"><input type="text" data-custom="1" placeholder="অথবা নিজে সঠিক বানান লিখুন" value="' + esc(state.bulkCustom[g.key] || "") + '"></div>';
+      var target = cur === null || cur === undefined ? "" : (cur === "" ? "মুছে ফেলা" : sugLabel(is, cur));
+      x += '<button class="btn success bigfix" data-fix="all"' + (target === "" && cur !== "" ? " disabled" : "") + ">সব " + bn(g.items.length) + "টি ঠিক করুন" + (target && wordLike ? " → " + esc(target) : "") + "</button>";
+      x += '<div class="paras">';
+      for (k = 0; k < g.paras.length && k < 12; k++) {
+        var pi = g.paras[k], n = g.byPara[pi].length;
+        var label = (state.scope === "doc" ? "অনুচ্ছেদ " + bn(pi + 1) : "অংশ " + bn(pi + 1)) + (n > 1 ? " — " + bn(n) + " বার" : "");
+        var snippet = state.paras[pi].text.substr(0, 40);
+        x += '<div class="prow"><span class="ptxt" title="' + esc(state.paras[pi].text.substr(0, 200)) + '"><b>' + label + "</b> · " + esc(snippet) + "</span>";
+        if (state.mode !== "legacy") x += '<a data-p="' + pi + '" data-act="see">দেখুন</a>';
+        x += '<a data-p="' + pi + '" data-act="fix">এখানে ঠিক করুন</a></div>';
+      }
+      if (g.paras.length > 12) x += '<div class="note">আরও ' + bn(g.paras.length - 12) + "টি অনুচ্ছেদে আছে।</div>";
+      x += "</div>";
+      x += '<div class="acts">' + (wordLike ? '<a data-a="ignall">সব জায়গায় উপেক্ষা</a>' : "") + (wordLike && (c === "spelling" || c === "standard") ? '<a data-a="add">অভিধানে যোগ</a>' : "") + "</div>";
+      x += "</div>";
+      h.push(x);
+    }
+    list.innerHTML = h.join("");
+    var cards = list.getElementsByTagName("div");
+    for (i = 0; i < cards.length; i++) {
+      if (cards[i].className.indexOf("card") !== 0) continue;
+      (function (card) {
+        var g = groups[+card.getAttribute("data-g")];
+        var btns = card.getElementsByTagName("button");
+        for (var b = 0; b < btns.length; b++) btns[b].addEventListener("click", function () {
+          if (this.getAttribute("data-fix") === "all") { fixGroup(g); return; }
+          state.bulkChoice[g.key] = +this.getAttribute("data-s");
+          delete state.bulkCustom[g.key];
+          renderBulk();
+        });
+        var inp = card.getElementsByTagName("input")[0];
+        if (inp) {
+          inp.addEventListener("change", function () {
+            var v = this.value.replace(/^\s+|\s+$/g, "");
+            if (v) state.bulkCustom[g.key] = BNSpell.normalize(v); else delete state.bulkCustom[g.key];
+            renderBulk();
+          });
+          inp.addEventListener("keydown", function (ev) { if (ev.keyCode === 13) { ev.preventDefault(); this.blur(); } });
+        }
+        var links = card.getElementsByTagName("a");
+        for (var l = 0; l < links.length; l++) links[l].addEventListener("click", function (ev) {
+          ev.preventDefault();
+          var act = this.getAttribute("data-act"), a = this.getAttribute("data-a");
+          if (act === "fix") fixGroup(g, +this.getAttribute("data-p"));
+          else if (act === "see") selectIssue(g.byPara[+this.getAttribute("data-p")][0]);
+          else if (a === "ignall") ignoreEverywhere(g.is);
+          else if (a === "add") addUserWord(g.is.word);
+        });
+      })(cards[i]);
+    }
   }
 
   // ---------------- তালিকা দেখানো ----------------
@@ -962,6 +1210,7 @@
   }
   function render() {
     if (!state.ready) return;
+    renderBulk();
     var items = allIssues();
     // সারাংশ
     var counts = {}, i;

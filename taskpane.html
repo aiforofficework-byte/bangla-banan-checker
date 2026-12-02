@@ -25,6 +25,7 @@
 
     <nav class="tabs" id="tabs">
       <a href="#" data-tab="issues" class="active">ভুলসমূহ</a>
+      <a href="#" data-tab="bulk">একই ভুল <span id="bulkCount" class="tabcount"></span></a>
       <a href="#" data-tab="settings">সেটিংস</a>
       <a href="#" data-tab="convert">কনভার্টার</a>
       <a href="#" data-tab="help">সাহায্য</a>
@@ -55,6 +56,16 @@
       <div id="status" class="status"></div>
       <div id="summary" class="summary"></div>
       <div id="list" class="list"></div>
+    </section>
+
+    <!-- একই ভুল (বাল্ক) -->
+    <section id="tab-bulk" class="tab">
+      <p class="note">একই ভুল একাধিকবার থাকলে এখানে এক গ্রুপে দেখাবে। সাজেশন বেছে নিয়ে এক চাপে সব জায়গায়, অথবা শুধু নির্দিষ্ট অনুচ্ছেদে ঠিক করুন।</p>
+      <div class="row">
+        <button id="btnBulkAll" class="btn success">সব গ্রুপ একসাথে ঠিক করুন</button>
+      </div>
+      <div id="bulkStatus" class="status"></div>
+      <div id="bulkList" class="list"></div>
     </section>
 
     <!-- সেটিংস -->
@@ -97,28 +108,29 @@
 
     <!-- কনভার্টার -->
     <section id="tab-convert" class="tab">
-      <h2>বিজয় (ANSI) → ইউনিকোড</h2>
-      <p class="note">SutonnyMJ ইত্যাদি বিজয় ফন্টে লেখা বাংলা বানান-পরীক্ষায় ধরা যায় না। আগে ইউনিকোডে রূপান্তর করে নিন।</p>
-      <label class="field">রূপান্তরের পর ইউনিকোড ফন্ট
-        <select id="convFont">
-          <option>Nikosh</option>
-          <option>Kalpurush</option>
-          <option>SolaimanLipi</option>
-          <option>Siyam Rupali</option>
-          <option>Noto Sans Bengali</option>
-          <option>Nirmala UI</option>
-          <option>Vrinda</option>
-        </select>
+      <h2>বিজয় ⇄ ইউনিকোড রূপান্তর</h2>
+      <div class="seg" id="convDir">
+        <label><input type="radio" name="convDir" value="b2u" checked> <span>বিজয় → ইউনিকোড</span></label>
+        <label><input type="radio" name="convDir" value="u2b"> <span>ইউনিকোড → বিজয়</span></label>
+      </div>
+      <p class="note" id="convNote"></p>
+      <label class="field" id="convFontLabel">রূপান্তরের পর ফন্ট
+        <select id="convFont"></select>
       </label>
       <div class="col">
         <button id="btnConvSel" class="btn primary">নির্বাচিত লেখা রূপান্তর করুন</button>
-        <button id="btnConvDoc" class="btn">পুরো ডকুমেন্টে বিজয় লেখা খুঁজে রূপান্তর করুন</button>
+        <button id="btnConvDoc" class="btn">পুরো ডকুমেন্টে রূপান্তর করুন</button>
       </div>
       <div id="convStatus" class="status"></div>
-      <h2>হাতে রূপান্তর (কপি-পেস্ট)</h2>
-      <textarea id="convIn" rows="4" placeholder="বিজয়ে লেখা টেক্সট এখানে পেস্ট করুন (যেমন: Avwg evsjvq Mvb MvB)"></textarea>
-      <div class="row"><button id="btnConvText" class="btn">রূপান্তর</button><button id="btnConvCopy" class="btn ghost">কপি</button></div>
+      <h2>কপি-পেস্ট করে রূপান্তর</h2>
+      <textarea id="convIn" rows="4"></textarea>
+      <div class="row">
+        <button id="btnConvText" class="btn">রূপান্তর</button>
+        <button id="btnConvSwap" class="btn ghost" title="দিক উল্টে দিন">⇅ উল্টান</button>
+        <button id="btnConvCopy" class="btn ghost">ফলাফল কপি</button>
+      </div>
       <textarea id="convOut" rows="4" readonly></textarea>
+      <p class="note" id="convPasteNote"></p>
     </section>
 
     <!-- সাহায্য -->
@@ -137,7 +149,8 @@
         <li>তালিকায় সবুজ বাটনে থাকা সঠিক বানানে ক্লিক করলে Word-এ বদলে যাবে। রঙিন দাগে ক্লিক করলেও সাজেশন দেখা যায়।</li>
         <li><b>অটো</b> চালু রাখলে টাইপ করার সঙ্গে সঙ্গে প্রতিটি অনুচ্ছেদ চেক হবে (প্যানেল খোলা রাখতে হবে)।</li>
         <li>নাম বা বিশেষ শব্দ ভুল দেখালে <b>অভিধানে যোগ</b> চাপুন।</li>
-        <li>বিজয়ে লেখা ডকুমেন্ট হলে আগে <b>কনভার্টার</b> ট্যাব থেকে ইউনিকোডে রূপান্তর করুন।</li>
+        <li>একই ভুল অনেকবার থাকলে <b>একই ভুল</b> ট্যাব থেকে এক চাপে সব জায়গায় ঠিক করুন।</li>
+        <li>বিজয়ে লেখা ডকুমেন্ট হলে আগে <b>কনভার্টার</b> ট্যাব থেকে ইউনিকোডে রূপান্তর করুন। প্রেস বা পুরনো সফটওয়্যারের জন্য ইউনিকোড থেকে বিজয়েও রূপান্তর করা যায়।</li>
       </ol>
       <h2>সীমাবদ্ধতা</h2>
       <p class="note">শব্দভান্ডারে প্রায় দেড় লাখ শব্দরূপ আছে এবং বাংলা একাডেমির মূল নিয়মগুলো যুক্ত করা আছে। তবু নতুন শব্দ, নাম বা বিরল শব্দকে ভুল দেখাতে পারে, আবার প্রসঙ্গনির্ভর কিছু ভুল (যেমন কি/কী) সবসময় ধরা পড়ে না। চূড়ান্ত সিদ্ধান্ত আপনার।</p>
